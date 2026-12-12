@@ -179,6 +179,7 @@ object PhotoProcessor {
             val rowU = (max(0, y - d) - top) * w
             val rowD = (min(h - 1, y + d) - top) * w
 
+            val neighbours = IntArray(8)
             for (x in 0 until w) {
                 val p = buf[rowC + x]
                 val xl = max(0, x - d)
@@ -197,7 +198,14 @@ object PhotoProcessor {
                 val pDiag2 = buf[rowU + xr]
                 val pDiag3 = buf[rowD + xl]
                 val pDiag4 = buf[rowD + xr]
-                val neighbours = intArrayOf(pl, pr, pu, pd, pDiag1, pDiag2, pDiag3, pDiag4)
+                neighbours[0] = pl
+                neighbours[1] = pr
+                neighbours[2] = pu
+                neighbours[3] = pd
+                neighbours[4] = pDiag1
+                neighbours[5] = pDiag2
+                neighbours[6] = pDiag3
+                neighbours[7] = pDiag4
 
                 val l0 = 0.2126f * r0 + 0.7152f * g0 + 0.0722f * b0
                 var sumR = 0f
