@@ -139,36 +139,56 @@ class MainActivity : ComponentActivity() {
             fitsSystemWindows = true
         }
 
-        // Weight-based preview adapts to short, tall, and large-screen Android devices.
         val frame = FrameLayout(this)
         root.addView(frame, LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f
         ))
 
         glView = FilterGLView(this)
-        frame.addView(glView, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        frame.addView(glView, FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT
+        ))
 
         gridView = GridView(this).apply { visibility = View.GONE }
-        frame.addView(gridView, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
-
+        frame.addView(gridView, FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT
+        ))
         focusView = FocusView(this)
-        frame.addView(focusView, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        frame.addView(focusView, FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT
+        ))
 
-        // top bar
+        // Clean floating top controls: compact, evenly spaced, and readable on narrow phones.
         val top = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(14), dp(6), dp(14), dp(6))
-            background = GradientDrawable(
-                GradientDrawable.Orientation.TOP_BOTTOM,
-                intArrayOf(Color.argb(140, 0, 0, 0), Color.TRANSPARENT)
-            )
+            setPadding(dp(16), dp(8), dp(16), dp(8))
+            background = GradientDrawable().apply {
+                cornerRadius = dp(28).toFloat()
+                setColor(Color.argb(112, 12, 14, 18))
+                setStroke(dp(1), Color.argb(45, 255, 255, 255))
+            }
         }
         flashIcon = IconView(this, IconView.FLASH)
         gridIcon = IconView(this, IconView.GRID)
+        val topSpacer = View(this)
         top.addView(flashIcon, LinearLayout.LayoutParams(dp(44), dp(44)))
+        top.addView(topSpacer, LinearLayout.LayoutParams(0, 1, 1f))
+        val live = TextView(this).apply {
+            text = "TUNE  •  CAMERA"
+            setTextColor(Color.WHITE)
+            textSize = 11f
+            letterSpacing = 0.14f
+            typeface = android.graphics.Typeface.DEFAULT_BOLD
+        }
+        top.addView(live, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT
+        ).apply { gravity = Gravity.CENTER })
+        top.addView(View(this), LinearLayout.LayoutParams(0, 1, 1f))
         top.addView(gridIcon, LinearLayout.LayoutParams(dp(44), dp(44)))
-        frame.addView(top, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(60), Gravity.TOP))
+        frame.addView(top, FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, dp(60), Gravity.TOP
+        ).apply { leftMargin = dp(14); rightMargin = dp(14); topMargin = dp(12) })
 
         flashIcon.setOnClickListener { cycleFlash() }
         gridIcon.setOnClickListener {
@@ -180,53 +200,109 @@ class MainActivity : ComponentActivity() {
             setTextColor(Color.WHITE)
             textSize = 13f
             alpha = 0f
-            setPadding(dp(12), dp(5), dp(12), dp(5))
-            background = GradientDrawable().apply { cornerRadius = dp(14).toFloat(); setColor(Color.argb(120, 0, 0, 0)) }
+            setPadding(dp(14), dp(7), dp(14), dp(7))
+            background = GradientDrawable().apply {
+                cornerRadius = dp(18).toFloat()
+                setColor(Color.argb(155, 12, 14, 18))
+                setStroke(dp(1), Color.argb(50, 255, 255, 255))
+            }
         }
-        frame.addView(zoomLabel, FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP or Gravity.CENTER_HORIZONTAL).apply { topMargin = dp(70) })
+        frame.addView(zoomLabel, FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
+            Gravity.TOP or Gravity.CENTER_HORIZONTAL
+        ).apply { topMargin = dp(82) })
 
         lookLabel = TextView(this).apply {
             setTextColor(Color.WHITE)
-            textSize = 15f
+            textSize = 13f
             alpha = 0f
-            setPadding(dp(14), dp(6), dp(14), dp(6))
-            background = GradientDrawable().apply { cornerRadius = dp(16).toFloat(); setColor(Color.argb(130, 0, 0, 0)) }
+            setPadding(dp(14), dp(7), dp(14), dp(7))
+            background = GradientDrawable().apply {
+                cornerRadius = dp(18).toFloat()
+                setColor(Color.argb(155, 12, 14, 18))
+            }
         }
-        frame.addView(lookLabel, FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL).apply { bottomMargin = dp(112) })
+        frame.addView(lookLabel, FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
+            Gravity.CENTER_HORIZONTAL or Gravity.BOTTOM
+        ).apply { bottomMargin = dp(18) })
 
-        // filter strip
+        flashOverlay = View(this).apply {
+            setBackgroundColor(Color.WHITE)
+            alpha = 0f
+            isClickable = false
+        }
+        frame.addView(flashOverlay, FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT
+        ))
+
+        // Dedicated bottom dock: filter carousel above a balanced capture-control row.
+        val dock = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(12), dp(10), dp(12), dp(12))
+            background = GradientDrawable(
+                GradientDrawable.Orientation.TOP_BOTTOM,
+                intArrayOf(Color.rgb(25, 27, 32), Color.rgb(9, 10, 13))
+            ).apply {
+                cornerRadii = floatArrayOf(dp(22).toFloat(), dp(22).toFloat(), dp(22).toFloat(), dp(22).toFloat(), 0f, 0f, 0f, 0f)
+            }
+            elevation = dp(10).toFloat()
+        }
+        root.addView(dock, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+        ))
+
+        val filterHeader = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(4), 0, dp(4), dp(5))
+        }
+        val filterTitle = TextView(this).apply {
+            text = "LOOKS"
+            setTextColor(Color.WHITE)
+            textSize = 10f
+            letterSpacing = 0.18f
+            typeface = android.graphics.Typeface.DEFAULT_BOLD
+        }
+        val filterHint = TextView(this).apply {
+            text = "Swipe to explore"
+            setTextColor(Color.LTGRAY)
+            alpha = 0.72f
+            textSize = 10f
+        }
+        filterHeader.addView(filterTitle)
+        filterHeader.addView(View(this), LinearLayout.LayoutParams(0, 1, 1f))
+        filterHeader.addView(filterHint)
+        dock.addView(filterHeader, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, dp(20)
+        ))
+
         val strip = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER
+            gravity = Gravity.CENTER_VERTICAL
         }
         Looks.all.forEachIndexed { i, look ->
             val chip = ChipView(this, look)
             chip.setOnClickListener { selectLook(i) }
             chips.add(chip)
-            strip.addView(chip, LinearLayout.LayoutParams(dp(68), dp(98)))
+            strip.addView(chip, LinearLayout.LayoutParams(dp(72), dp(86)))
         }
         val scroll = HorizontalScrollView(this).apply {
             isHorizontalScrollBarEnabled = false
             overScrollMode = View.OVER_SCROLL_NEVER
-            background = GradientDrawable(
-                GradientDrawable.Orientation.BOTTOM_TOP,
-                intArrayOf(Color.argb(170, 0, 0, 0), Color.TRANSPARENT)
-            )
-            isFillViewport = true
+            clipToPadding = false
+            isFillViewport = false
         }
-        scroll.addView(strip, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(98)))
-        frame.addView(scroll, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(104), Gravity.BOTTOM))
+        scroll.addView(strip, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.WRAP_CONTENT, dp(86)
+        ))
+        dock.addView(scroll, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, dp(88)
+        ))
 
-        flashOverlay = View(this).apply { setBackgroundColor(Color.WHITE); alpha = 0f; isClickable = false }
-        frame.addView(flashOverlay, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
-
-        // bottom controls
-        val bottom = FrameLayout(this).apply {
-            setBackgroundColor(Color.rgb(12, 13, 16))
-            elevation = dp(8).toFloat()
-        }
-        root.addView(bottom, LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, dp(116)
+        val controls = FrameLayout(this)
+        dock.addView(controls, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, dp(82)
         ))
 
         thumb = ImageView(this).apply {
@@ -234,20 +310,36 @@ class MainActivity : ComponentActivity() {
             setBackgroundColor(Color.argb(60, 255, 255, 255))
             outlineProvider = ViewOutlineProvider.BACKGROUND
             clipToOutline = true
-            background = GradientDrawable().apply { cornerRadius = dp(30).toFloat(); setColor(Color.argb(60, 255, 255, 255)) }
+            background = GradientDrawable().apply {
+                cornerRadius = dp(14).toFloat()
+                setColor(Color.argb(60, 255, 255, 255))
+                setStroke(dp(1), Color.argb(100, 255, 255, 255))
+            }
         }
         thumb.setOnClickListener { openGallery() }
-        bottom.addView(thumb, FrameLayout.LayoutParams(dp(58), dp(58), Gravity.CENTER_VERTICAL or Gravity.START).apply { marginStart = dp(40) })
+        controls.addView(thumb, FrameLayout.LayoutParams(dp(54), dp(54),
+            Gravity.CENTER_VERTICAL or Gravity.START).apply { marginStart = dp(12) })
 
         val shutter = ShutterView(this)
+        controls.addView(shutter, FrameLayout.LayoutParams(dp(72), dp(72), Gravity.CENTER))
         shutter.setOnClickListener { capture() }
-        bottom.addView(shutter, FrameLayout.LayoutParams(dp(82), dp(82), Gravity.CENTER))
 
+        val switchWrap = FrameLayout(this).apply {
+            background = GradientDrawable().apply {
+                shape = GradientDrawable.OVAL
+                setColor(Color.argb(35, 255, 255, 255))
+                setStroke(dp(1), Color.argb(65, 255, 255, 255))
+            }
+        }
         val sw = IconView(this, IconView.SWITCH)
+        switchWrap.addView(sw, FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT
+        ))
+        switchWrap.setOnClickListener { switchCamera() }
         sw.setOnClickListener { switchCamera() }
-        bottom.addView(sw, FrameLayout.LayoutParams(dp(46), dp(46), Gravity.CENTER_VERTICAL or Gravity.END).apply { marginEnd = dp(44) })
+        controls.addView(switchWrap, FrameLayout.LayoutParams(dp(48), dp(48),
+            Gravity.CENTER_VERTICAL or Gravity.END).apply { marginEnd = dp(14) })
 
-        // gestures
         scaleDetector = ScaleGestureDetector(this, object : ScaleGestureDetector.SimpleOnScaleGestureListener() {
             override fun onScale(d: ScaleGestureDetector): Boolean {
                 val cam = camera ?: return true
