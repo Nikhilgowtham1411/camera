@@ -4,6 +4,7 @@ import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Color
+import android.hardware.camera2.CaptureRequest
 import android.graphics.drawable.GradientDrawable
 import android.media.MediaActionSound
 import android.net.Uri
@@ -40,6 +41,7 @@ import androidx.camera.core.Preview
 import androidx.camera.core.resolutionselector.AspectRatioStrategy
 import androidx.camera.core.resolutionselector.ResolutionSelector
 import androidx.camera.core.resolutionselector.ResolutionStrategy
+import androidx.camera.camera2.interop.Camera2Interop
 import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.core.content.ContextCompat
 import java.util.concurrent.Executors
@@ -370,13 +372,25 @@ class MainActivity : ComponentActivity() {
             // the closest supported output rather than being capped at a fixed 12 MP size.
             ResolutionStrategy(Size(10000, 7500), ResolutionStrategy.FALLBACK_RULE_CLOSEST_LOWER_THEN_HIGHER))
             .build()
-        val ic = ImageCapture.Builder()
+        val captureBuilder = ImageCapture.Builder()
             .setCaptureMode(ImageCapture.CAPTURE_MODE_MAXIMIZE_QUALITY)
             .setResolutionSelector(captureRs)
             .setJpegQuality(100)
             .setFlashMode(flashMode)
             .setTargetRotation(targetRotation)
-            .build()
+
+        // Ask the device camera HAL for its best supported single-frame JPEG processing.
+        // Unsupported request values are device-dependent; Camera2 may ignore them.
+        Camera2Interop.Extender(captureBuilder)
+            .setCaptureRequestOption(CaptureRequest.EDGE_MODE, CaptureRequest.EDGE_MODE_HIGH_QUALITY)
+            .setCaptureRequestOption(CaptureRequest.NOISE_REDUCTION_MODE, CaptureRequest.NOISE_REDUCTION_MODE_HIGH_QUALITY)
+            .setCaptureRequestOption(CaptureRequest.HOT_PIXEL_MODE, CaptureRequest.HOT_PIXEL_MODE_HIGH_QUALITY)
+            .setCaptureRequestOption(CaptureRequest.SHADING_MODE, CaptureRequest.SHADING_MODE_HIGH_QUALITY)
+            .setCaptureRequestOption(
+                CaptureRequest.COLOR_CORRECTION_ABERRATION_MODE,
+                CaptureRequest.COLOR_CORRECTION_ABERRATION_MODE_HIGH_QUALITY
+            )
+        val ic = captureBuilder.build()
         imageCapture = ic
 
         try {
