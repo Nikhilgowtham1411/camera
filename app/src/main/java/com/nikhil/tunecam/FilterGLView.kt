@@ -164,6 +164,7 @@ class FilterGLView(context: Context) : GLSurfaceView(context) {
             GLES20.glUniform1f(loc("uVig"), l.vignette)
             GLES20.glUniform1f(loc("uSharp"), l.sharpen)
             GLES20.glUniform1f(loc("uLocal"), l.localTone)
+            GLES20.glUniform1f(loc("uGrain"), l.grain)
             GLES20.glUniform3f(loc("uShT"), l.shadowTint[0], l.shadowTint[1], l.shadowTint[2])
             GLES20.glUniform3f(loc("uHiT"), l.highlightTint[0], l.highlightTint[1], l.highlightTint[2])
             GLES20.glUniform3f(loc("uBloomCol"), l.bloomColor[0], l.bloomColor[1], l.bloomColor[2])
@@ -244,6 +245,7 @@ uniform float uSoft;
 uniform float uVig;
 uniform float uSharp;
 uniform float uLocal;
+uniform float uGrain;
 uniform vec3 uShT;
 uniform vec3 uHiT;
 uniform vec3 uBloomCol;
@@ -314,6 +316,8 @@ void main() {
   float L3 = clamp(dot(col, LW), 0.0, 1.0);
   col += uShT * ((1.0 - L3) * (1.0 - L3)) + uHiT * (L3 * L3);
   col *= 1.0 - uVig * dot(vPos, vPos) * 0.5;
+  float grainHash = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453);
+  col += vec3((grainHash - 0.5) * uGrain);
   gl_FragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
 }
 """
