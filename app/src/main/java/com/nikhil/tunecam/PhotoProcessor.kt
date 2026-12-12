@@ -307,9 +307,12 @@ object PhotoProcessor {
                 var hs = x * 374761393 + y * 668265263
                 hs = (hs xor (hs ushr 13)) * 1274126177
                 val dn = ((hs ushr 24) / 255f - 0.5f) * 0.8f
-                val ri = (r.coerceIn(0f, 1f) * 255f + 0.5f + dn).toInt().coerceIn(0, 255)
-                val gi = (g.coerceIn(0f, 1f) * 255f + 0.5f + dn).toInt().coerceIn(0, 255)
-                val bi = (b.coerceIn(0f, 1f) * 255f + 0.5f + dn).toInt().coerceIn(0, 255)
+                // Deterministic fine monochrome grain; kept subtle to avoid destroying real texture.
+                val grainNoise = (((hs ushr 16) and 0xFFFF) / 65535f - 0.5f) * look.grain * 255f
+                val noise = dn + grainNoise
+                val ri = (r.coerceIn(0f, 1f) * 255f + 0.5f + noise).toInt().coerceIn(0, 255)
+                val gi = (g.coerceIn(0f, 1f) * 255f + 0.5f + noise).toInt().coerceIn(0, 255)
+                val bi = (b.coerceIn(0f, 1f) * 255f + 0.5f + noise).toInt().coerceIn(0, 255)
                 out[outBase + x] = (0xFF shl 24) or (ri shl 16) or (gi shl 8) or bi
             }
         }
