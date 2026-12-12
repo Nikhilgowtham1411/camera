@@ -2,7 +2,7 @@ package com.nikhil.tunecam
 
 import android.graphics.Color
 
-/** One photographic "look". Same parameters drive the live GPU preview and the full-res photo processing. */
+/** Shared photographic look parameters for live preview and full-resolution still processing. */
 class Look(
     val id: String,
     val label: String,
@@ -25,53 +25,47 @@ class Look(
     val vignette: Float = 0f,
     val sharpen: Float = 0f,
     val localTone: Float = 0f,
-    val denoise: Float = 0f
+    val denoise: Float = 0f,
+    /** Fine monochrome film grain amount. Zero keeps the image clean. */
+    val grain: Float = 0f
 )
 
 object Looks {
+    /** Four restrained reference-inspired looks. Detail preservation takes priority over beauty smoothing. */
     val all: List<Look> = listOf(
-        // Google-Camera style: lifted shadows, protected highlights, strong micro-contrast, natural colour.
         Look(
-            id = "normal", label = "Normal",
-            swatchA = Color.parseColor("#9DB7E8"), swatchB = Color.parseColor("#F1F3F7"),
-            highlightRoll = 0.10f, contrast = 0.24f, saturation = 1.03f, vibrance = 0.30f,
-            temp = -0.02f, sharpen = 0.8f, localTone = 1.25f, denoise = 0.35f
+            id = "natural", label = "Natural",
+            swatchA = Color.parseColor("#C9D2D8"), swatchB = Color.parseColor("#F4EDE5"),
+            highlightRoll = 0.16f, contrast = 0.10f, saturation = 1.01f, vibrance = 0.12f,
+            temp = -0.01f, sharpen = 0.42f, localTone = 0.45f, denoise = 0.12f
         ),
-        // Reference 1: clean, airy, neutral, slightly desaturated, soft glow.
         Look(
-            id = "studio", label = "Studio",
-            swatchA = Color.parseColor("#EDEAEA"), swatchB = Color.parseColor("#8A8587"),
-            ev = 0.12f, highlightRoll = 0.30f, contrast = 0.20f, saturation = 0.90f, vibrance = 0.12f,
-            temp = -0.03f, soften = 0.10f, vignette = 0.08f, sharpen = 0.55f, localTone = 0.8f, denoise = 0.35f
+            id = "lavender", label = "Lavender",
+            swatchA = Color.parseColor("#A88BDB"), swatchB = Color.parseColor("#F3C9D9"),
+            highlightRoll = 0.24f, contrast = 0.12f, saturation = 1.06f, vibrance = 0.16f,
+            temp = 0.02f, tint = 0.07f,
+            shadowTint = floatArrayOf(0.012f, 0.002f, 0.025f),
+            highlightTint = floatArrayOf(0.035f, 0.005f, 0.045f),
+            bloom = 0.22f, bloomThreshold = 0.78f,
+            bloomColor = floatArrayOf(0.92f, 0.82f, 1.0f),
+            soften = 0f, vignette = 0.025f, sharpen = 0.38f, localTone = 0.38f, denoise = 0.12f
         ),
-        // Reference 2: purple haze, lifted blacks, pink-lavender highlights, bloom.
         Look(
-            id = "dream", label = "Dream",
-            swatchA = Color.parseColor("#B795EE"), swatchB = Color.parseColor("#F6DDF1"),
-            ev = 0.02f, highlightRoll = 0.20f, contrast = 0.12f, blackLift = 0.07f, saturation = 1.05f, vibrance = 0.15f,
-            temp = -0.10f, tint = 0.15f,
-            shadowTint = floatArrayOf(0.05f, -0.02f, 0.10f), highlightTint = floatArrayOf(0.03f, -0.02f, 0.04f),
-            bloom = 0.38f, bloomThreshold = 0.62f, bloomColor = floatArrayOf(1f, 0.9f, 1f),
-            soften = 0.25f, vignette = 0.05f, sharpen = 0.3f, localTone = 0.5f, denoise = 0.3f
+            id = "film", label = "Film",
+            swatchA = Color.parseColor("#B76E4D"), swatchB = Color.parseColor("#526D55"),
+            highlightRoll = 0.12f, contrast = 0.18f, saturation = 1.12f, vibrance = 0.20f,
+            temp = 0.035f, sharpen = 0.48f, localTone = 0.42f, denoise = 0.10f, grain = 0.035f
         ),
-        // Reference 3: rich saturated greens/reds, deep contrast, warm highlights.
         Look(
-            id = "vivid", label = "Vivid",
-            swatchA = Color.parseColor("#D9482F"), swatchB = Color.parseColor("#2E7A3A"),
-            ev = -0.08f, highlightRoll = 0.15f, contrast = 0.30f, saturation = 1.35f, vibrance = 0.35f,
-            temp = 0.18f, tint = -0.05f,
-            shadowTint = floatArrayOf(0.02f, 0.03f, -0.02f), highlightTint = floatArrayOf(0.03f, 0.01f, -0.03f),
-            bloom = 0.10f, bloomThreshold = 0.7f, vignette = 0.12f, sharpen = 0.65f, localTone = 0.6f, denoise = 0.3f
-        ),
-        // Reference 4: golden backlight, warm brown shadows, peach highlights, warm glow.
-        Look(
-            id = "golden", label = "Golden",
-            swatchA = Color.parseColor("#F4B36B"), swatchB = Color.parseColor("#D9806A"),
-            ev = 0.10f, highlightRoll = 0.30f, contrast = 0.15f, blackLift = 0.03f, saturation = 1.15f, vibrance = 0.25f,
-            temp = 0.30f, tint = 0.08f,
-            shadowTint = floatArrayOf(0.06f, 0.01f, -0.02f), highlightTint = floatArrayOf(0.05f, 0.0f, -0.03f),
-            bloom = 0.50f, bloomThreshold = 0.55f, bloomColor = floatArrayOf(1.0f, 0.85f, 0.70f),
-            soften = 0.12f, vignette = 0.10f, sharpen = 0.4f, localTone = 0.6f, denoise = 0.3f
+            id = "magic", label = "Magic",
+            swatchA = Color.parseColor("#D9945E"), swatchB = Color.parseColor("#A982D8"),
+            highlightRoll = 0.28f, contrast = 0.13f, saturation = 1.08f, vibrance = 0.18f,
+            temp = 0.10f, tint = 0.025f,
+            shadowTint = floatArrayOf(0.018f, 0.004f, 0.012f),
+            highlightTint = floatArrayOf(0.045f, 0.012f, 0.018f),
+            bloom = 0.30f, bloomThreshold = 0.74f,
+            bloomColor = floatArrayOf(1.0f, 0.78f, 0.58f),
+            soften = 0f, vignette = 0.045f, sharpen = 0.38f, localTone = 0.42f, denoise = 0.12f
         )
     )
 }

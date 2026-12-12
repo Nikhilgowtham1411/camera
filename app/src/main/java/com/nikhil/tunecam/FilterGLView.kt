@@ -53,6 +53,8 @@ class FilterGLView(context: Context) : GLSurfaceView(context) {
         private var pending: Pending? = null
         private var bufW = 1440
         private var bufH = 1080
+        private var viewW = 1
+        private var viewH = 1
         private val texMat = FloatArray(16)
         private val locs = HashMap<String, Int>()
 
@@ -114,6 +116,8 @@ class FilterGLView(context: Context) : GLSurfaceView(context) {
         }
 
         override fun onSurfaceChanged(gl: GL10?, width: Int, height: Int) {
+            viewW = width.coerceAtLeast(1)
+            viewH = height.coerceAtLeast(1)
             GLES20.glViewport(0, 0, width, height)
         }
 
@@ -144,8 +148,18 @@ class FilterGLView(context: Context) : GLSurfaceView(context) {
             GLES20.glUniformMatrix4fv(loc("uTexMatrix"), 1, false, texMat, 0)
             val rot = rotation
             val c = when (rot) { 180 -> -1f; 0 -> 1f; else -> 0f }
-            val s = when (rot) { 90 -> 1f; 270 -> -1f; else -> 0f }
+            // SurfaceRequest rotationDegrees is clockwise. OpenGL texture coordinates
+            // use a bottom-left origin, so use the inverse sign here.
+            val s = when (rot) { 90 -> -1f; 270 -> 1f; else -> 0f }
             GLES20.glUniformMatrix2fv(loc("uRot"), 1, false, floatArrayOf(c, s, -s, c), 0)
+            val rotated = rot == 90 || rot == 270
+            val sourceAspect = if (rotated) bufH.toFloat() / bufW else bufW.toFloat() / bufH
+            val viewAspect = viewW.toFloat() / viewH
+            var cropX = 1f
+            var cropY = 1f
+            if (sourceAspect > viewAspect) cropX = viewAspect / sourceAspect
+            else cropY = sourceAspect / viewAspect
+            GLES20.glUniform2f(loc("uCrop"), cropX, cropY)
             GLES20.glUniform1f(loc("uMirror"), if (mirror) -1f else 1f)
             GLES20.glUniform2f(loc("uPx"), 1f / bufW, 1f / bufH)
 
@@ -164,6 +178,7 @@ class FilterGLView(context: Context) : GLSurfaceView(context) {
             GLES20.glUniform1f(loc("uVig"), l.vignette)
             GLES20.glUniform1f(loc("uSharp"), l.sharpen)
             GLES20.glUniform1f(loc("uLocal"), l.localTone)
+            GLES20.glUniform1f(loc("uGrain"), l.grain)
             GLES20.glUniform3f(loc("uShT"), l.shadowTint[0], l.shadowTint[1], l.shadowTint[2])
             GLES20.glUniform3f(loc("uHiT"), l.highlightTint[0], l.highlightTint[1], l.highlightTint[2])
             GLES20.glUniform3f(loc("uBloomCol"), l.bloomColor[0], l.bloomColor[1], l.bloomColor[2])
@@ -209,6 +224,7 @@ class FilterGLView(context: Context) : GLSurfaceView(context) {
         private const val VERT = """
 uniform mat4 uTexMatrix;
 uniform mat2 uRot;
+uniform vec2 uCrop;
 uniform float uMirror;
 attribute vec4 aPos;
 varying vec2 vTex;
@@ -218,6 +234,7 @@ void main() {
   vec2 q = aPos.xy * 0.5;
   q.x *= uMirror;
   vec2 p = uRot * q + 0.5;
+  p = (p - 0.5) * uCrop + 0.5;
   vTex = (uTexMatrix * vec4(p, 0.0, 1.0)).xy;
   vPos = aPos.xy;
 }
@@ -244,6 +261,7 @@ uniform float uSoft;
 uniform float uVig;
 uniform float uSharp;
 uniform float uLocal;
+uniform float uGrain;
 uniform vec3 uShT;
 uniform vec3 uHiT;
 uniform vec3 uBloomCol;
@@ -314,6 +332,8 @@ void main() {
   float L3 = clamp(dot(col, LW), 0.0, 1.0);
   col += uShT * ((1.0 - L3) * (1.0 - L3)) + uHiT * (L3 * L3);
   col *= 1.0 - uVig * dot(vPos, vPos) * 0.5;
+  float grainHash = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453);
+  col += vec3((grainHash - 0.5) * uGrain);
   gl_FragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
 }
 """

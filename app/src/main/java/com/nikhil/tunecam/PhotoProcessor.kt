@@ -179,6 +179,7 @@ object PhotoProcessor {
             val rowU = (max(0, y - d) - top) * w
             val rowD = (min(h - 1, y + d) - top) * w
 
+            val neighbours = IntArray(8)
             for (x in 0 until w) {
                 val p = buf[rowC + x]
                 val xl = max(0, x - d)
@@ -191,19 +192,50 @@ object PhotoProcessor {
                 val r0 = ((p shr 16) and 255) / 255f
                 val g0 = ((p shr 8) and 255) / 255f
                 val b0 = (p and 255) / 255f
-                val nr = (((pl shr 16) and 255) + ((pr shr 16) and 255) + ((pu shr 16) and 255) + ((pd shr 16) and 255)) / 1020f
-                val ng = (((pl shr 8) and 255) + ((pr shr 8) and 255) + ((pu shr 8) and 255) + ((pd shr 8) and 255)) / 1020f
-                val nb = ((pl and 255) + (pr and 255) + (pu and 255) + (pd and 255)) / 1020f
+                // Eight-neighbour chroma estimate. Luma similarity gates each sample so
+                // colour noise is reduced in flat areas without averaging across strong edges.
+                val pDiag1 = buf[rowU + xl]
+                val pDiag2 = buf[rowU + xr]
+                val pDiag3 = buf[rowD + xl]
+                val pDiag4 = buf[rowD + xr]
+                neighbours[0] = pl
+                neighbours[1] = pr
+                neighbours[2] = pu
+                neighbours[3] = pd
+                neighbours[4] = pDiag1
+                neighbours[5] = pDiag2
+                neighbours[6] = pDiag3
+                neighbours[7] = pDiag4
 
                 val l0 = 0.2126f * r0 + 0.7152f * g0 + 0.0722f * b0
+                var sumR = 0f
+                var sumG = 0f
+                var sumB = 0f
+                var sumW = 0f
+                for (np in neighbours) {
+                    val nr0 = ((np shr 16) and 255) / 255f
+                    val ng0 = ((np shr 8) and 255) / 255f
+                    val nb0 = (np and 255) / 255f
+                    val nl = 0.2126f * nr0 + 0.7152f * ng0 + 0.0722f * nb0
+                    val edge = smooth(0.012f, 0.075f, abs(l0 - nl))
+                    val weight = 1f - edge
+                    sumR += nr0 * weight
+                    sumG += ng0 * weight
+                    sumB += nb0 * weight
+                    sumW += weight
+                }
+                val invW = 1f / max(sumW, 0.001f)
+                val nr = sumR * invW
+                val ng = sumG * invW
+                val nb = sumB * invW
                 val ln = 0.2126f * nr + 0.7152f * ng + 0.0722f * nb
 
-                // chroma denoise (luma-edge gated)
+                // Chroma-only, edge-aware denoise: preserve centre luminance and fine hair/texture.
                 var r = r0
                 var g = g0
                 var b = b0
                 if (look.denoise > 0f) {
-                    val wgt = look.denoise * (1f - smooth(0.02f, 0.08f, abs(l0 - ln)))
+                    val wgt = look.denoise * (1f - smooth(0.02f, 0.10f, abs(l0 - ln)))
                     r = l0 + (r0 - l0) * (1f - wgt) + (nr - ln) * wgt
                     g = l0 + (g0 - l0) * (1f - wgt) + (ng - ln) * wgt
                     b = l0 + (b0 - l0) * (1f - wgt) + (nb - ln) * wgt
@@ -307,9 +339,12 @@ object PhotoProcessor {
                 var hs = x * 374761393 + y * 668265263
                 hs = (hs xor (hs ushr 13)) * 1274126177
                 val dn = ((hs ushr 24) / 255f - 0.5f) * 0.8f
-                val ri = (r.coerceIn(0f, 1f) * 255f + 0.5f + dn).toInt().coerceIn(0, 255)
-                val gi = (g.coerceIn(0f, 1f) * 255f + 0.5f + dn).toInt().coerceIn(0, 255)
-                val bi = (b.coerceIn(0f, 1f) * 255f + 0.5f + dn).toInt().coerceIn(0, 255)
+                // Deterministic fine monochrome grain; kept subtle to avoid destroying real texture.
+                val grainNoise = (((hs ushr 16) and 0xFFFF) / 65535f - 0.5f) * look.grain * 255f
+                val noise = dn + grainNoise
+                val ri = (r.coerceIn(0f, 1f) * 255f + 0.5f + noise).toInt().coerceIn(0, 255)
+                val gi = (g.coerceIn(0f, 1f) * 255f + 0.5f + noise).toInt().coerceIn(0, 255)
+                val bi = (b.coerceIn(0f, 1f) * 255f + 0.5f + noise).toInt().coerceIn(0, 255)
                 out[outBase + x] = (0xFF shl 24) or (ri shl 16) or (gi shl 8) or bi
             }
         }
