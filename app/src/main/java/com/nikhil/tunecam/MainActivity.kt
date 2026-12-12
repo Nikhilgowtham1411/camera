@@ -131,16 +131,17 @@ class MainActivity : ComponentActivity() {
     // ---------------------------------------------------------------- UI
 
     private fun buildUi(): View {
-        val screenW = resources.displayMetrics.widthPixels
-        val previewH = screenW * 4 / 3
-
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setBackgroundColor(Color.BLACK)
+            fitsSystemWindows = true
         }
 
+        // Weight-based preview adapts to short, tall, and large-screen Android devices.
         val frame = FrameLayout(this)
-        root.addView(frame, LinearLayout.LayoutParams(screenW, previewH))
+        root.addView(frame, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f
+        ))
 
         glView = FilterGLView(this)
         frame.addView(glView, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
@@ -218,8 +219,13 @@ class MainActivity : ComponentActivity() {
         frame.addView(flashOverlay, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
 
         // bottom controls
-        val bottom = FrameLayout(this)
-        root.addView(bottom, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
+        val bottom = FrameLayout(this).apply {
+            setBackgroundColor(Color.rgb(12, 13, 16))
+            elevation = dp(8).toFloat()
+        }
+        root.addView(bottom, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, dp(116)
+        ))
 
         thumb = ImageView(this).apply {
             scaleType = ImageView.ScaleType.CENTER_CROP
