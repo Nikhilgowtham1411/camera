@@ -360,7 +360,9 @@ class MainActivity : ComponentActivity() {
 
         val captureRs = ResolutionSelector.Builder()
             .setAspectRatioStrategy(AspectRatioStrategy.RATIO_4_3_FALLBACK_AUTO_STRATEGY)
-            .setResolutionStrategy(ResolutionStrategy(Size(4608, 3456), ResolutionStrategy.FALLBACK_RULE_CLOSEST_LOWER_THEN_HIGHER))
+            .setResolutionStrategy(// Ask CameraX for the largest available 4:3 still size; each device falls back to
+            // the closest supported output rather than being capped at a fixed 12 MP size.
+            ResolutionStrategy(Size(10000, 7500), ResolutionStrategy.FALLBACK_RULE_CLOSEST_LOWER_THEN_HIGHER))
             .build()
         val ic = ImageCapture.Builder()
             .setCaptureMode(ImageCapture.CAPTURE_MODE_MAXIMIZE_QUALITY)
